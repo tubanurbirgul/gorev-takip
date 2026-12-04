@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+
+{% set ns = namespace(tasks=0, done=0) %}
+{% for t in teams %}
+  {% set ns.tasks = ns.tasks + (t['task_count'] or 0) %}
+  {% set ns.done = ns.done + (t['done_count'] or 0) %}
+{% endfor %}
+{% set overall_pct = ((ns.done * 100 / ns.tasks)|round|int) if ns.tasks else 0 %}
+
+{% block title %}Ekiplerim · Görev Takip{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-heading">
+    <div class="page-title-line">
+      <h1>Ekiplerim</h1>
+    </div>
+    <p class="summary">
+      <span class="summary-item">{{ teams|length }} ekip</span>
+      <span class="dot-sep" aria-hidden="true">·</span>
+      <span class="summary-item">{{ ns.tasks }} görev</span>
+      <span class="dot-sep" aria-hidden="true">·</span>
+      <span class="summary-item">%{{ overall_pct }} tamamlandı</span>
+    </p>
+  </div>
+
+  <div class="page-actions">
+    <button type="button" class="btn btn-outline" data-dialog-open="join-team">
+      {{ icon('log-in', 15) }}<span>Ekibe katıl</span>
+    </button>
+    <button type="button" class="btn btn-primary" data-dialog-open="new-team">
+      {{ icon('plus', 15) }}<span>Yeni ekip</span>
+    </button>
+  </div>
+</div>
+
+{% if teams %}
+<div class="team-grid">
+  {% for t in teams %}
+  {% set pct = ((t['done_count'] * 100 / t['task_count'])|round|int) if t['task_count'] else 0 %}
+  <a class="team-card" href="{{ url_for('team_page', team_id=t['id']) }}"
+     data-team-id="{{ t['id'] }}" data-team-name="{{ t['name'] }}">
+    <div class="team-card-head">
+      <span class="team-mark team-mark--lg" aria-hidden="true">{{ t['name'][0]|upper }}</span>
+      <span class="chip chip--xs">{{ 'Yönetici' if t['role'] == 'admin' else 'Üye' }}</span>
+    </div>
+
+    <div class="team-card-body">
+      <h2>{{ t['name'] }}</h2>
+      <p class="small">{{ t['done_count'] }} / {{ t['task_count'] }} görev tamamlandı</p>
+    </div>
+
+    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+         aria-valuenow="{{ pct }}" aria-label="{{ t['name'] }} tamamlanma oranı">
+      <span style="width: {{ pct }}%"></span>
+    </div>
+
+    <div class="team-card-foot">
+      <span class="small">%{{ pct }}</span>
+      <span class="team-card-open">{{ icon('arrow-right', 14) }}</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="onboard">
+  <span class="onboard-mark">{{ icon('sparkles', 22) }}</span>
+  <h2>Hoş geldin, {{ current_user['name'].split(' ')[0] }}!</h2>
+  <p>Görevlerini düzenlemeye başlamak için bir ekip kur ya da sana verilen davet koduyla mevcut bir ekibe katıl.</p>
+  <div class="onboard-options">
+    <button type="button" class="onboard-option" data-dialog-open="new-team">
+      <strong>{{ icon('plus-circle', 16) }}Yeni ekip oluştur</strong>
+      <span>Ekibi sen kurarsın, yönetici olursun ve davet kodunu paylaşırsın.</span>
+    </button>
+    <button type="button" class="onboard-option" data-dialog-open="join-team">
+      <strong>{{ icon('log-in', 16) }}Davet koduyla katıl</strong>
+      <span>Ekip yöneticisinden aldığın 8 karakterlik kodu gir.</span>
+    </button>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+

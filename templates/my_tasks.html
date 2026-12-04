@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon, avatar, status_icons, priority_flag, due_date with context %}
+
+{% block title %}{{ 'Bugün' if only_today else 'Benim görevlerim' }} · Görev Takip{% endblock %}
+
+{% block breadcrumb %}
+<a class="crumb" href="{{ url_for('dashboard') }}">Ekiplerim</a>
+<span class="crumb-sep">{{ icon('chevron-right', 12) }}</span>
+<span class="crumb crumb--current">{{ 'Bugün' if only_today else 'Benim görevlerim' }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-heading">
+    <div class="page-title-line">
+      <h1>{{ 'Bugün' if only_today else 'Benim görevlerim' }}</h1>
+    </div>
+    <p class="page-sub">
+      {% if only_today %}Tüm ekiplerinizdeki gecikmiş ve bugün biten görevleriniz.
+      {% else %}Tüm ekiplerinizde size atanan görevler.{% endif %}
+    </p>
+    <p class="summary">
+      <span class="summary-item">{{ open_total }} açık görev</span>
+      <span class="dot-sep" aria-hidden="true">·</span>
+      <span class="summary-item {{ 'is-danger' if overdue_total else 'is-muted' }}">{{ overdue_total }} gecikmiş</span>
+      <span class="dot-sep" aria-hidden="true">·</span>
+      <span class="summary-item">{{ today_total }} bugün</span>
+    </p>
+  </div>
+  <div class="page-actions">
+    {% if only_today %}
+    <a class="btn btn-outline" href="{{ url_for('my_tasks') }}">{{ icon('list', 15) }}<span>Tümünü göster</span></a>
+    {% else %}
+    <a class="btn btn-outline" href="{{ url_for('my_tasks', f='today') }}">{{ icon('sun', 15) }}<span>Yalnızca bugün</span></a>
+    {% endif %}
+  </div>
+</div>
+
+{% set ns = namespace(any=false) %}
+{% for sec in sections %}{% if sec.tasks %}{% set ns.any = true %}{% endif %}{% endfor %}
+
+{% if not ns.any %}
+<div class="empty-state">
+  {% if only_today %}
+  <p>Bugün için bekleyen görev yok.</p>
+  <p class="small">Gecikmiş veya bugün biten görevin olmadığında burası boş görünür. Güzel!</p>
+  {% else %}
+  <p>Size atanmış görev yok.</p>
+  <p class="small">Bir ekibin sayfasında görevi size atadığınızda burada görünür.</p>
+  {% endif %}
+  <div class="empty-actions">
+    <a class="btn btn-primary" href="{{ url_for('dashboard') }}">{{ icon('users', 15) }}<span>Ekiplerime git</span></a>
+  </div>
+</div>
+{% endif %}
+
+{% for sec in sections if sec.tasks %}
+<section class="my-section my-section--{{ sec.key }}" aria-labelledby="sec-{{ sec.key }}">
+  <h2 class="my-section-title" id="sec-{{ sec.key }}">
+    {{ icon(sec.icon, 14) }}<span>{{ sec.label }}</span>
+    <span class="section-count">{{ sec.tasks|length }}</span>
+  </h2>
+
+  <div class="task-list" role="list">
+    {% for t in sec.tasks %}
+    <article class="task-row {% if t['status'] == 'Tamamlandı' %}is-done{% endif %}"
+             role="listitem"
+             data-task-id="{{ t['id'] }}"
+             data-status="{{ t['status'] }}"
+             data-due="{{ t['due_date'] or '' }}"
+             data-title="{{ t['title'] }}">
+
+      <button type="button" class="status-btn status-btn--{{ t.status_class }}" data-status-toggle
+              aria-label="Durum: {{ t['status'] }}. Değiştirmek için tıklayın."
+              title="{{ t['status'] }}">{{ status_icons() }}</button>
+
+      <div class="task-main">
+        <a class="task-title" href="{{ url_for('task_detail', task_id=t['id']) }}"
+           data-drawer="{{ t['id'] }}" title="{{ t['title'] }}">{{ t['title'] }}</a>
+        {{ priority_flag(t) }}
+      </div>
+
+      <a class="task-project task-project--team"
+         href="{{ url_for('team_page', team_id=t['team_id'], project=t['project_id']) }}"
+         title="{{ t['team_name'] }} · {{ t['project_name'] }}">
+        {{ icon('folder', 13) }}<span>{{ t['team_name'] }} · {{ t['project_name'] }}</span>
+      </a>
+
+      {{ due_date(t) }}
+
+      <div class="row-actions">
+        <a class="icon-btn" href="{{ url_for('edit_task', task_id=t['id']) }}"
+           aria-label="Düzenle" title="Düzenle">{{ icon('pencil', 14) }}</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

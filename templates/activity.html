@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon, activity_icon %}
+
+{% block title %}Etkinlik · {{ team['name'] }}{% endblock %}
+
+{% block breadcrumb %}
+<a class="crumb" href="{{ url_for('dashboard') }}">Ekiplerim</a>
+<span class="crumb-sep">{{ icon('chevron-right', 12) }}</span>
+<a class="crumb" href="{{ url_for('team_page', team_id=team['id']) }}">{{ team['name'] }}</a>
+<span class="crumb-sep">{{ icon('chevron-right', 12) }}</span>
+<span class="crumb crumb--current">Etkinlik</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-heading">
+    <div class="page-title-line">
+      <h1>Etkinlik</h1>
+    </div>
+    <p class="page-sub">{{ team['name'] }} ekibindeki son 200 işlem, en yeniden eskiye.</p>
+  </div>
+</div>
+
+{% if activities %}
+<ul class="activity-list activity-list--page">
+  {% for a in activities %}
+  <li>
+    <span class="activity-icon" aria-hidden="true">{{ activity_icon(a['action'], 14) }}</span>
+    <div class="activity-body">
+      <span><strong>{{ a['user_name'] or 'Silinmiş kullanıcı' }}</strong> {{ a['detail'] }}</span>
+      <time class="activity-time">{{ format_dt(a['created_at']) }}</time>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty-state">
+  <p>Henüz etkinlik kaydı yok.</p>
+  <p class="small">İlk görevi oluşturduğunda burada görünecek.</p>
+</div>
+{% endif %}
+{% endblock %}
+

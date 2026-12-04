@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+
+{% block title %}Kayıt ol · Görev Takip{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <a class="brand auth-brand" href="{{ url_for('login') }}">
+      <span class="brand-mark">{{ icon('check', 14) }}</span>
+      <span class="brand-text">Görev Takip</span>
+    </a>
+
+    <h1>Kayıt ol</h1>
+    <p class="auth-sub">Yeni bir hesap oluştur ve ekiplerine katıl.</p>
+
+    <form method="post" class="auth-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="name">Ad soyad</label>
+        <input id="name" type="text" name="name" value="{{ name }}"
+               placeholder="Adınız Soyadınız" required maxlength="80" autocomplete="name">
+      </div>
+
+      <div class="field">
+        <label for="email">E-posta</label>
+        <input id="email" type="email" name="email" value="{{ email }}"
+               placeholder="ornek@eposta.com" required autocomplete="email">
+      </div>
+
+      <div class="field">
+        <label for="password">Şifre</label>
+        <input id="password" type="password" name="password"
+               placeholder="En az 8 karakter" required minlength="8"
+               autocomplete="new-password">
+        <span class="form-hint">Şifren güvenli şekilde (hash'lenerek) saklanır.</span>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Kayıt ol</button>
+    </form>
+
+    <p class="auth-alt">
+      Zaten hesabın var mı? <a href="{{ url_for('login') }}">Giriş yap</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

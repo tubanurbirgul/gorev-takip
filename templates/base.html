@@ -1,0 +1,293 @@
+{% from '_icons.html' import icon, avatar %}
+{# Şu an hangi ekibin sayfasındayız? (kenar çubuğunda vurgulamak için) #}
+{% set cur_team_id = (team['id'] if team is defined and team else (task['team_id'] if task is defined and task else none)) %}
+{% set ep = request.endpoint or '' %}
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Görev Takip{% endblock %}</title>
+
+  <!-- Tema tercihini sayfa çizilmeden önce uygula (beyaz parlama olmasın). -->
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem("theme") === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) { /* localStorage kapalı olabilir */ }
+    })();
+  </script>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="{% if current_user %}is-app{% else %}is-auth{% endif %}"
+      data-user-id="{{ current_user['id'] if current_user else '' }}"
+      data-user-name="{{ current_user['name'] if current_user else '' }}"
+      data-team-id="{% block team_id %}{{ team['id'] if team is defined and team else '' }}{% endblock %}"
+      data-endpoint="{{ request.endpoint or '' }}">
+
+{% if current_user %}
+  <!-- ==================== SOL KENAR ÇUBUĞU ==================== -->
+  <div class="sidebar-scrim" data-sidebar-close hidden></div>
+
+  <aside class="sidebar" id="sidebar" aria-label="Ana gezinme">
+    <div class="sidebar-head">
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        <span class="brand-mark">{{ icon('check', 14) }}</span>
+        <span class="brand-text">Görev Takip</span>
+      </a>
+      <button type="button" class="icon-btn sidebar-close" data-sidebar-close
+              aria-label="Menüyü kapat">{{ icon('x', 16) }}</button>
+    </div>
+
+    {% set first_team = nav_teams[0]['id'] if nav_teams else none %}
+    {% set base_team = cur_team_id or first_team %}
+    <nav class="sidebar-nav" aria-label="Kısayollar">
+      <a class="nav-item {% if ep == 'my_tasks' and request.args.get('f') == 'today' %}active{% endif %}"
+         id="nav-today" href="{{ url_for('my_tasks', f='today') }}" title="Gecikmiş ve bugünkü görevlerim">
+        {{ icon('sun', 16) }}<span>Bugün</span>
+      </a>
+      <a class="nav-item {% if ep == 'my_tasks' and request.args.get('f') != 'today' %}active{% endif %}"
+         id="nav-mine" href="{{ url_for('my_tasks') }}" title="Tüm ekiplerimdeki görevlerim">
+        {{ icon('check-circle', 16) }}<span>Benim görevlerim</span>
+      </a>
+      {% if base_team %}
+      <a class="nav-item {% if ep == 'team_panel' %}active{% endif %}"
+         id="nav-panel" href="{{ url_for('team_panel', team_id=base_team) }}" title="Ekip paneli">
+        {{ icon('layout', 16) }}<span>Panel</span>
+      </a>
+      <a class="nav-item {% if ep == 'team_activity' %}active{% endif %}"
+         id="nav-activity" href="{{ url_for('team_activity', team_id=base_team) }}" title="Ekip etkinlikleri">
+        {{ icon('activity', 16) }}<span>Etkinlik</span>
+      </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">
+        <span>Ekipler</span>
+        <button type="button" class="icon-btn icon-btn--xs" data-dialog-open="new-team"
+                aria-label="Yeni ekip" title="Yeni ekip">{{ icon('plus', 14) }}</button>
+      </div>
+
+      <ul class="team-nav" id="team-nav" aria-label="Ekipler ve projeler"
+          data-first-team="{{ first_team or '' }}">
+        {% for nt in nav_teams %}
+        {% set is_cur = (nt['id'] == cur_team_id) %}
+        <li class="team-group" data-team-group="{{ nt['id'] }}">
+          <div class="team-row">
+            {% if nt['projects'] %}
+            <button type="button" class="team-chev" data-team-toggle="{{ nt['id'] }}"
+                    aria-expanded="{{ 'true' if is_cur else 'false' }}"
+                    aria-label="{{ nt['name'] }} projelerini aç/kapat">{{ icon('chevron-right', 12) }}</button>
+            {% else %}
+            <span class="team-chev-spacer" aria-hidden="true"></span>
+            {% endif %}
+            <a class="team-link {% if is_cur %}is-current{% endif %}"
+               href="{{ url_for('team_page', team_id=nt['id']) }}" title="{{ nt['name'] }}">
+              <span class="team-mark" aria-hidden="true">{{ nt['name'][0]|upper }}</span>
+              <span class="team-name">{{ nt['name'] }}</span>
+            </a>
+          </div>
+          {% if nt['projects'] %}
+          <ul class="project-list" {% if not is_cur %}hidden{% endif %}>
+            {% for pr in nt['projects'] %}
+            <li>
+              <a class="project-link {% if is_cur and request.args.get('project') == pr['id']|string %}is-current{% endif %}"
+                 href="{{ url_for('team_page', team_id=nt['id'], project=pr['id']) }}" title="{{ pr['name'] }}">
+                <span class="project-dot"></span><span>{{ pr['name'] }}</span>
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </li>
+        {% else %}
+        <li class="sidebar-empty">Henüz ekip yok</li>
+        {% endfor %}
+      </ul>
+
+      <button type="button" class="nav-item nav-item--muted" data-dialog-open="new-team">
+        {{ icon('plus', 15) }}<span>Yeni ekip</span>
+      </button>
+      <button type="button" class="nav-item nav-item--muted" data-dialog-open="join-team">
+        {{ icon('log-in', 15) }}<span>Ekibe katıl</span>
+      </button>
+    </div>
+
+    <div class="sidebar-foot">
+      <div class="user-chip">
+        <span class="avatar avatar--sm" aria-hidden="true">{{ current_user['name'][0]|upper }}</span>
+        <span class="user-chip-text">
+          <strong>{{ current_user['name'] }}</strong>
+          <span>{{ current_user['email'] }}</span>
+        </span>
+      </div>
+      <div class="sidebar-foot-actions">
+        <button type="button" class="icon-btn" data-theme-toggle
+                aria-label="Tema değiştir" title="Tema değiştir">
+          <span class="theme-icon theme-icon--sun">{{ icon('sun', 16) }}</span>
+          <span class="theme-icon theme-icon--moon">{{ icon('moon', 16) }}</span>
+        </button>
+        <form method="post" action="{{ url_for('logout') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="icon-btn" aria-label="Çıkış yap" title="Çıkış yap">
+            {{ icon('log-out', 16) }}
+          </button>
+        </form>
+      </div>
+    </div>
+  </aside>
+{% endif %}
+
+  <div class="app-shell{% if not current_user %} app-shell--auth{% endif %}">
+
+    {% if current_user %}
+    <!-- ==================== ÜST ÇUBUK ==================== -->
+    <header class="topbar">
+      <button type="button" class="icon-btn topbar-menu" data-sidebar-open
+              aria-label="Menüyü aç" aria-controls="sidebar">{{ icon('menu', 18) }}</button>
+
+      <nav class="crumbs" aria-label="Konum">
+        {% block breadcrumb %}
+        <a class="crumb" href="{{ url_for('dashboard') }}">Ekiplerim</a>
+        {% endblock %}
+      </nav>
+
+      <div class="topbar-tools">
+        {% block topbar_tools %}{% endblock %}
+
+        <a class="btn btn-primary btn-new-task" href="{{ url_for('dashboard') }}"
+           data-new-task title="Yeni görev (C)">
+          {{ icon('plus', 15) }}<span>Görev</span>
+          <kbd class="btn-kbd">C</kbd>
+        </a>
+      </div>
+    </header>
+    {% endif %}
+
+    {% if not current_user %}
+    <button type="button" class="auth-theme icon-btn" data-theme-toggle
+            aria-label="Tema değiştir" title="Tema değiştir">
+      <span class="theme-icon theme-icon--sun">{{ icon('sun', 16) }}</span>
+      <span class="theme-icon theme-icon--moon">{{ icon('moon', 16) }}</span>
+    </button>
+    {% endif %}
+
+    <main class="{% if current_user %}page {% block page_class %}{% endblock %}{% else %}auth-page{% endif %}" id="main">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+{% if current_user %}
+  <!-- ==================== SAĞ YAN PANEL (GÖREV DETAYI) ==================== -->
+  <div class="drawer-root" id="drawer-root" hidden>
+    <div class="drawer-scrim" data-drawer-close></div>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-label="Görev detayı">
+      <div class="drawer-bar">
+        <span class="drawer-bar-title">Görev</span>
+        <button type="button" class="icon-btn" data-drawer-close
+                aria-label="Paneli kapat" title="Kapat (Esc)">{{ icon('x', 16) }}</button>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>
+    </aside>
+  </div>
+
+  <!-- ==================== DİYALOGLAR ==================== -->
+  <dialog class="modal" id="dlg-new-team" aria-labelledby="dlg-new-team-title">
+    <form method="post" action="{{ url_for('create_team') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-head">
+        <h2 id="dlg-new-team-title">Yeni ekip</h2>
+        <button type="button" class="icon-btn" data-dialog-close
+                aria-label="Kapat">{{ icon('x', 15) }}</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="new-team-name">Ekip adı</label>
+          <input id="new-team-name" type="text" name="name" required maxlength="80"
+                 placeholder="Örn. Ürün Ekibi" autocomplete="off">
+        </div>
+        <p class="form-hint">Ekibi oluşturan kişi otomatik olarak yönetici olur.</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-dialog-close>Vazgeç</button>
+        <button type="submit" class="btn btn-primary">Ekip oluştur</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="dlg-join-team" aria-labelledby="dlg-join-team-title">
+    <form method="post" action="{{ url_for('join_team') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-head">
+        <h2 id="dlg-join-team-title">Ekibe katıl</h2>
+        <button type="button" class="icon-btn" data-dialog-close
+                aria-label="Kapat">{{ icon('x', 15) }}</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="join-code">Davet kodu</label>
+          <input id="join-code" type="text" name="invite_code" required maxlength="12"
+                 placeholder="Örn. AB12CD34" autocomplete="off" class="input-upper">
+        </div>
+        <p class="form-hint">Ekip yöneticisinden aldığınız 8 karakterlik kodu girin.</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-dialog-close>Vazgeç</button>
+        <button type="submit" class="btn btn-primary">Katıl</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="dlg-shortcuts" aria-labelledby="dlg-shortcuts-title">
+    <div class="modal-head">
+      <h2 id="dlg-shortcuts-title">Klavye kısayolları</h2>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="Kapat">{{ icon('x', 15) }}</button>
+    </div>
+    <div class="modal-body">
+      <dl class="shortcut-list">
+        <div><dt><kbd>C</kbd></dt><dd>Yeni görev</dd></div>
+        <div><dt><kbd>/</kbd></dt><dd>Ara</dd></div>
+        <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Liste · Kanban · Takvim</dd></div>
+        <div><dt><kbd>G</kbd> sonra <kbd>B</kbd></dt><dd>Benim görevlerim</dd></div>
+        <div><dt><kbd>G</kbd> sonra <kbd>T</kbd></dt><dd>Bugün</dd></div>
+        <div><dt><kbd>G</kbd> sonra <kbd>P</kbd></dt><dd>Ekip paneli</dd></div>
+        <div><dt><kbd>G</kbd> sonra <kbd>H</kbd></dt><dd>Ekiplerim</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Paneli / pencereyi kapat</dd></div>
+        <div><dt><kbd>?</kbd></dt><dd>Bu liste</dd></div>
+      </dl>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-dialog-close>Kapat</button>
+    </div>
+  </dialog>
+{% endif %}
+
+  <!-- ==================== BİLDİRİMLER ==================== -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="false">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      <div class="toast toast--{{ category }}" data-toast role="status">
+        <span class="toast-icon">
+          {% if category == 'error' %}{{ icon('alert-triangle', 15) }}
+          {% elif category == 'success' %}{{ icon('check-circle', 15) }}
+          {% else %}{{ icon('circle', 15) }}{% endif %}
+        </span>
+        <span class="toast-msg">{{ message }}</span>
+        <button type="button" class="icon-btn icon-btn--xs toast-close" data-toast-close
+                aria-label="Bildirimi kapat">{{ icon('x', 12) }}</button>
+      </div>
+      {% endfor %}
+    {% endwith %}
+  </div>
+
+  {% block nav_data %}{% endblock %}
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

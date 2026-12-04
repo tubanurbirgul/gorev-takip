@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon, avatar, status_icons, priority_flag, due_date, activity_icon with context %}
+
+{% block title %}{{ task['title'] }} · Görev Takip{% endblock %}
+{% block team_id %}{{ task['team_id'] }}{% endblock %}
+
+{% block breadcrumb %}
+<a class="crumb" href="{{ url_for('dashboard') }}">Ekiplerim</a>
+<span class="crumb-sep">{{ icon('chevron-right', 12) }}</span>
+<a class="crumb" href="{{ url_for('team_page', team_id=task['team_id']) }}">Görevler</a>
+<span class="crumb-sep">{{ icon('chevron-right', 12) }}</span>
+<span class="crumb crumb--current">{{ task['project_name'] }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="detail-page" id="task-detail-root">
+
+  <header class="task-head">
+    <div class="task-head-badges">
+      <span class="status-badge status-badge--{{ task.status_class }}">
+        {{ status_icons() }}
+        <span>{{ task['status'] }}</span>
+      </span>
+      {% if task['priority'] == 'Yüksek' %}
+      <span class="chip chip--danger">{{ icon('flag', 13) }} Yüksek</span>
+      {% endif %}
+      {% if task.overdue %}
+      <span class="chip chip--danger">{{ icon('alert-triangle', 13) }} Gecikmiş</span>
+      {% endif %}
+    </div>
+
+    <h1 class="task-detail-title">{{ task['title'] }}</h1>
+
+    <div class="task-detail-meta">
+      <span>{{ icon('folder', 14) }}{{ task['project_name'] }}</span>
+      {% if task['category'] %}
+      <span>{{ icon('tag', 14) }}{{ task['category'] }}</span>
+      {% endif %}
+      <span class="{% if task.overdue %}is-danger{% endif %}" data-due-wrap>
+        {{ icon('calendar', 14) }}{{ format_date(task['due_date']) if task['due_date'] else 'Tarih yok' }}
+      </span>
+      <span>{{ icon('user', 14) }}{{ task['assignee_name'] or 'Atanmadı' }}</span>
+    </div>
+
+    <div class="task-detail-actions">
+      <form method="post" action="{{ url_for('toggle_task', task_id=task['id']) }}"
+            data-drawer-form data-form-kind="toggle"
+            data-current-status="{{ task['status'] }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn {{ 'btn-outline' if task['status'] == 'Tamamlandı' else 'btn-primary' }}">
+          {% if task['status'] == 'Tamamlandı' %}
+          {{ icon('refresh', 15) }}<span>Yeniden aç</span>
+          {% else %}
+          {{ icon('check', 15) }}<span>Tamamla</span>
+          {% endif %}
+        </button>
+      </form>
+
+      <a class="btn btn-outline" href="{{ url_for('edit_task', task_id=task['id']) }}">
+        {{ icon('pencil', 14) }}<span>Düzenle</span>
+      </a>
+
+      <form method="post" action="{{ url_for('delete_task', task_id=task['id']) }}"
+            class="js-confirm" data-drawer-form data-form-kind="delete"
+            data-message="&quot;{{ task['title'] }}&quot; görevini silmek istediğinize emin misiniz?">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-danger-ghost">
+          {{ icon('trash', 14) }}<span>Sil</span>
+        </button>
+      </form>
+    </div>
+  </header>
+
+  <section class="detail-section">
+    <h2 class="section-label">Açıklama</h2>
+    {% if task['description'] %}
+    <p class="description">{{ task['description'] }}</p>
+    {% else %}
+    <p class="empty-line">Açıklama eklenmemiş.
+      <a href="{{ url_for('edit_task', task_id=task['id']) }}">Düzenle</a>
+    </p>
+    {% endif %}
+  </section>
+
+  <section class="detail-section" id="yorumlar">
+    <h2 class="section-label">
+      Yorumlar <span class="section-count">{{ comments|length }}</span>
+    </h2>
+
+    {% if comments %}
+    <div class="comment-list">
+      {% for c in comments %}
+      <article class="comment">
+        <span class="avatar avatar--sm" aria-hidden="true">{{ (c['user_name'] or '?')[0]|upper }}</span>
+        <div class="comment-main">
+          <div class="comment-meta">
+            <strong>{{ c['user_name'] or 'Silinmiş kullanıcı' }}</strong>
+            <time class="comment-time">{{ format_dt(c['created_at']) }}</time>
+          </div>
+          <p class="comment-body">{{ c['body'] }}</p>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-line">Henüz yorum yok. İlk yorumu sen yaz.</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('add_comment', task_id=task['id']) }}"
+          class="comment-form" data-drawer-form data-form-kind="comment">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="sr-only" for="comment-body">Yorum yaz</label>
+      <textarea id="comment-body" name="body" rows="2" maxlength="2000" required
+                placeholder="Düşüncenizi veya güncellemeyi paylaşın…"></textarea>
+      <div class="comment-form-foot">
+        <span class="hint">En fazla 2000 karakter</span>
+        <button type="submit" class="btn btn-primary btn-sm">
+          {{ icon('message', 14) }}<span>Yorum ekle</span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="detail-section">
+    <h2 class="section-label">Etkinlik</h2>
+    {% if activities %}
+    <ul class="activity-list">
+      {% for a in activities %}
+      <li>
+        <span class="activity-icon" aria-hidden="true">{{ activity_icon(a['action'], 14) }}</span>
+        <div class="activity-body">
+          <span><strong>{{ a['user_name'] or 'Silinmiş kullanıcı' }}</strong> {{ a['detail'] }}</span>
+          <time class="activity-time">{{ format_dt(a['created_at']) }}</time>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty-line">Bu görev için etkinlik kaydı yok.</p>
+    {% endif %}
+  </section>
+
+  <section class="detail-section">
+    <h2 class="section-label">Bilgiler</h2>
+    <dl class="meta-grid">
+      <div>
+        <dt>Proje</dt>
+        <dd>{{ task['project_name'] }}</dd>
+      </div>
+      <div>
+        <dt>Kategori</dt>
+        <dd>{{ task['category'] or '—' }}</dd>
+      </div>
+      <div>
+        <dt>Son tarih</dt>
+        <dd class="{% if task.overdue %}is-danger{% endif %}">
+          {{ format_date(task['due_date']) if task['due_date'] else '—' }}
+        </dd>
+      </div>
+      <div>
+        <dt>Atanan</dt>
+        <dd>{{ task['assignee_name'] or 'Atanmadı' }}</dd>
+      </div>
+      <div>
+        <dt>Oluşturan</dt>
+        <dd>{{ task['creator_name'] }}<br><span class="muted">{{ format_dt(task['created_at']) }}</span></dd>
+      </div>
+      {% if task['status'] == 'Tamamlandı' and task['completed_at'] %}
+      <div>
+        <dt>Tamamlayan</dt>
+        <dd class="is-success">{{ task['completer_name'] or '—' }}<br>
+          <span class="muted">{{ format_dt(task['completed_at']) }}</span></dd>
+      </div>
+      {% endif %}
+    </dl>
+  </section>
+</div>
+{% endblock %}
+

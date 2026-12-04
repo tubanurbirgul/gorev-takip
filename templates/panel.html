@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon, avatar, due_date, activity_icon with context %}
+
+{% block title %}Panel · {{ team['name'] }} · Görev Takip{% endblock %}
+{% block page_class %}page--wide{% endblock %}
+
+{% block breadcrumb %}
+<a class="crumb" href="{{ url_for('dashboard') }}">Ekiplerim</a>
+<span class="crumb-sep">{{ icon('chevron-right', 12) }}</span>
+<a class="crumb" href="{{ url_for('team_page', team_id=team['id']) }}">{{ team['name'] }}</a>
+<span class="crumb-sep">{{ icon('chevron-right', 12) }}</span>
+<span class="crumb crumb--current">Panel</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-heading">
+    <div class="page-title-line">
+      <h1>Panel</h1>
+      <span class="chip chip--xs">{{ 'Yönetici' if role == 'admin' else 'Üye' }}</span>
+    </div>
+    <p class="page-sub">{{ team['name'] }} · ekibin genel durumu</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{{ url_for('team_page', team_id=team['id'], view='kanban') }}">
+      {{ icon('kanban', 15) }}<span>Kanban</span>
+    </a>
+    <a class="btn btn-primary" href="{{ url_for('team_page', team_id=team['id']) }}">
+      {{ icon('list', 15) }}<span>Görevler</span>
+    </a>
+  </div>
+</div>
+
+<!-- ==================== SAYI KUTULARI ==================== -->
+<div class="stat-grid">
+  <a class="stat-tile stat-tile--total" href="{{ url_for('team_page', team_id=team['id']) }}"
+     title="Tüm görevleri listele">
+    <span class="stat-ico">{{ icon('list', 18) }}</span>
+    <span class="stat-text">
+      <span class="stat-num">{{ stats.total }}</span>
+      <span class="stat-label">Toplam görev</span>
+    </span>
+  </a>
+  <a class="stat-tile stat-tile--doing"
+     href="{{ url_for('team_page', team_id=team['id'], status='Devam Ediyor', view='kanban') }}"
+     title="Devam eden görevleri göster">
+    <span class="stat-ico">{{ icon('refresh', 18) }}</span>
+    <span class="stat-text">
+      <span class="stat-num">{{ stats.doing }}</span>
+      <span class="stat-label">Devam eden</span>
+    </span>
+  </a>
+  <a class="stat-tile stat-tile--overdue {{ 'has-items' if stats.overdue else '' }}" href="#gecikmis"
+     data-scroll-to="gecikmis" title="Gecikmiş görevleri göster">
+    <span class="stat-ico">{{ icon('alert-triangle', 18) }}</span>
+    <span class="stat-text">
+      <span class="stat-num">{{ stats.overdue }}</span>
+      <span class="stat-label">Gecikmiş</span>
+    </span>
+  </a>
+  <a class="stat-tile stat-tile--done"
+     href="{{ url_for('team_page', team_id=team['id'], status='Tamamlandı') }}"
+     title="Tamamlanan görevleri göster">
+    <span class="stat-ico">{{ icon('check-circle', 18) }}</span>
+    <span class="stat-text">
+      <span class="stat-num">{{ stats.done }}</span>
+      <span class="stat-label">Tamamlanan</span>
+    </span>
+  </a>
+</div>
+
+<div class="panel-grid">
+  <!-- ============ SOL / GENİŞ ============ -->
+  <div class="panel-main">
+
+    <section class="panel-card panel-card--overdue" id="gecikmis" tabindex="-1"
+             aria-labelledby="gecikmis-baslik">
+      <h2 class="panel-title" id="gecikmis-baslik">
+        <span class="panel-title-main">{{ icon('alert-triangle', 15) }}<span>Gecikmiş görevler</span></span>
+        {% if stats.overdue %}
+        <a class="side-link" href="{{ url_for('team_page', team_id=team['id'], overdue='1') }}">
+          Tümünü gör ({{ stats.overdue }})
+        </a>
+        {% endif %}
+      </h2>
+      {% if overdue_tasks %}
+      <ul class="overdue-list">
+        {% for t in overdue_tasks %}
+        <li>
+          <a class="overdue-title" href="{{ url_for('task_detail', task_id=t['id']) }}"
+             data-drawer="{{ t['id'] }}">{{ t['title'] }}</a>
+          <span class="overdue-meta">
+            <span class="overdue-project">{{ icon('folder', 12) }}<span>{{ t['project_name'] }}</span></span>
+            <span class="overdue-who">{{ t['assignee_name'] or 'Atanmamış' }}</span>
+          </span>
+          <span class="overdue-late">
+            <span class="late-badge">
+              {% if t.days_late == 1 %}1 gün gecikti{% else %}{{ t.days_late }} gün gecikti{% endif %}
+            </span>
+            <span class="late-date">{{ format_date(t['due_date']) }}</span>
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if stats.overdue > overdue_tasks|length %}
+      <p class="panel-foot">En eski {{ overdue_tasks|length }} gecikme gösteriliyor.</p>
+      {% endif %}
+      {% else %}
+      <p class="empty-line empty-line--ok">{{ icon('check-circle', 15) }}<span>Gecikmiş görev yok. Harika gidiyorsunuz!</span></p>
+      {% endif %}
+    </section>
+
+    <section class="panel-card">
+      <h2 class="panel-title">Durum dağılımı</h2>
+      {% if stats.total %}
+      <div class="donut-wrap">
+        <svg class="donut" viewBox="0 0 120 120" role="img"
+             aria-label="Durum dağılımı: {% for d in donut %}{{ d.label }} {{ d.count }}{% if not loop.last %}, {% endif %}{% endfor %}">
+          <circle class="donut-track" cx="60" cy="60" r="42" fill="none" stroke-width="14"/>
+          {% for d in donut if d.count %}
+          <circle class="donut-seg donut-seg--{{ d.css }}" cx="60" cy="60" r="42" fill="none"
+                  stroke-width="14" transform="rotate(-90 60 60)"
+                  stroke-dasharray="{{ d.dash }} {{ d.gap }}" stroke-dashoffset="{{ d.offset }}"/>
+          {% endfor %}
+          <text class="donut-pct" x="60" y="58" text-anchor="middle">%{{ stats.percent }}</text>
+          <text class="donut-sub" x="60" y="73" text-anchor="middle">tamamlandı</text>
+        </svg>
+        <ul class="legend">
+          {% for d in donut %}
+          <li>
+            <span class="legend-dot" style="background: var(--st-{{ d.css }})" aria-hidden="true"></span>
+            <span class="legend-name">{{ d.label }}</span>
+            <strong class="legend-num">{{ d.count }}</strong>
+          </li>
+          {% endfor %}
+          <li class="legend-note">Bu hafta tamamlanan: <strong>{{ stats.done_week }}</strong></li>
+        </ul>
+      </div>
+      {% else %}
+      <p class="empty-line">Henüz görev yok; ilk görevi eklediğinde dağılım burada görünür.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel-card">
+      <h2 class="panel-title">Üye başına görevler</h2>
+      {% if members %}
+      <ul class="bar-list">
+        {% for m in members %}
+        {% set total = m.open_count + m.done_count %}
+        <li>
+          <span class="bar-name">
+            {% if m.id %}<span class="avatar avatar--sm" aria-hidden="true">{{ m.name[0]|upper }}</span>
+            {% else %}<span class="avatar avatar--empty avatar--sm" aria-hidden="true">{{ icon('user', 12) }}</span>{% endif %}
+            <span>{{ m.name }}</span>
+          </span>
+          <span class="bar-track" role="img"
+                aria-label="{{ m.name }}: {{ m.open_count }} açık, {{ m.done_count }} tamamlanan">
+            <span class="bar-fill bar-fill--open" style="width: {{ (m.open_count * 100 / member_max)|round(1) }}%"></span><span class="bar-fill bar-fill--done" style="width: {{ (m.done_count * 100 / member_max)|round(1) }}%"></span>
+          </span>
+          <span class="bar-num">{{ m.open_count }} <span class="muted">/ {{ total }}</span></span>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="panel-foot">Açık görev / toplam. Açık kısım mavi, tamamlanan kısım yeşil.</p>
+      {% else %}
+      <p class="empty-line">Henüz üye yok.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel-card">
+      <h2 class="panel-title">Proje ilerlemesi</h2>
+      {% if projects %}
+      <ul class="project-progress">
+        {% for p in projects %}
+        <li>
+          <a class="pp-name" href="{{ url_for('team_page', team_id=team['id'], project=p.id) }}">
+            {{ icon('folder', 14) }}<span>{{ p.name }}</span>
+          </a>
+          <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+               aria-valuenow="{{ p.percent }}" aria-label="{{ p.name }} ilerlemesi">
+            <span style="width: {{ p.percent }}%"></span>
+          </div>
+          <span class="pp-num">%{{ p.percent }} <span class="muted">· {{ p.done }}/{{ p.total }}</span></span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty-line">Henüz proje yok. Ekip sayfasından bir proje ekleyin.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- ============ SAĞ / DAR ============ -->
+  <div class="panel-side">
+    <section class="panel-card">
+      <h2 class="panel-title">Yaklaşan görevler <span class="panel-title-sub">7 gün</span></h2>
+      {% if upcoming %}
+      <ul class="upcoming-list">
+        {% for t in upcoming %}
+        <li>
+          <a class="upcoming-title" href="{{ url_for('task_detail', task_id=t['id']) }}"
+             data-drawer="{{ t['id'] }}">{{ t['title'] }}</a>
+          <span class="upcoming-meta">
+            <span class="upcoming-project">{{ t['project_name'] }}</span>
+            {{ due_date(t) }}
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty-line">Önümüzdeki 7 gün için planlanmış görev yok.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel-card">
+      <h2 class="panel-title">
+        <span>Son etkinlikler</span>
+        <a class="side-link" href="{{ url_for('team_activity', team_id=team['id']) }}">Tümü</a>
+      </h2>
+      {% if activities %}
+      <ul class="activity-list">
+        {% for a in activities %}
+        <li>
+          <span class="avatar avatar--sm" aria-hidden="true">{{ (a['user_name'] or '?')[0]|upper }}</span>
+          <div class="activity-body">
+            <span><strong>{{ a['user_name'] or 'Silinmiş kullanıcı' }}</strong> {{ a['detail'] }}</span>
+            <time class="activity-time">{{ time_ago(a['created_at']) }}</time>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty-line">Henüz etkinlik yok.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

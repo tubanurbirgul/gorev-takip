@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+
+{% block title %}Giriş yap · Görev Takip{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <a class="brand auth-brand" href="{{ url_for('login') }}">
+      <span class="brand-mark">{{ icon('check', 14) }}</span>
+      <span class="brand-text">Görev Takip</span>
+    </a>
+
+    <h1>Giriş yap</h1>
+    <p class="auth-sub">Hesabına giriş yaparak ekiplerini ve görevlerini gör.</p>
+
+    <form method="post" class="auth-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="email">E-posta</label>
+        <input id="email" type="email" name="email" value="{{ email }}"
+               placeholder="ornek@eposta.com" required autocomplete="email">
+      </div>
+
+      <div class="field">
+        <label for="password">Şifre</label>
+        <input id="password" type="password" name="password"
+               placeholder="Şifreniz" required autocomplete="current-password">
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Giriş yap</button>
+    </form>
+
+    <p class="auth-alt">
+      Hesabın yok mu? <a href="{{ url_for('register') }}">Kayıt ol</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

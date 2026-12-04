@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+
+{% block title %}Görevi düzenle · Görev Takip{% endblock %}
+{% block team_id %}{{ task['team_id'] }}{% endblock %}
+
+{% block breadcrumb %}
+<a class="crumb" href="{{ url_for('dashboard') }}">Ekiplerim</a>
+<span class="crumb-sep">{{ icon('chevron-right', 12) }}</span>
+<a class="crumb" href="{{ url_for('team_page', team_id=task['team_id']) }}">Görevler</a>
+<span class="crumb-sep">{{ icon('chevron-right', 12) }}</span>
+<a class="crumb" href="{{ url_for('task_detail', task_id=task['id']) }}">{{ task['title'] }}</a>
+<span class="crumb-sep">{{ icon('chevron-right', 12) }}</span>
+<span class="crumb crumb--current">Düzenle</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-heading">
+    <div class="page-title-line">
+      <h1>Görevi düzenle</h1>
+    </div>
+    <p class="page-sub">Değişiklikleri kaydettiğinde görev listesine dönersin.</p>
+  </div>
+</div>
+
+<form method="post" class="form-card">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-grid">
+    <div class="field field--full">
+      <label for="e-title">Başlık <span class="req">*</span></label>
+      <input id="e-title" type="text" name="title" required maxlength="120"
+             value="{{ task['title'] }}" placeholder="Görev başlığı">
+    </div>
+
+    <div class="field field--full">
+      <label for="e-desc">Açıklama</label>
+      <textarea id="e-desc" name="description" rows="4" maxlength="1000"
+                placeholder="Görev detayları (isteğe bağlı)">{{ task['description'] or '' }}</textarea>
+    </div>
+
+    <div class="field">
+      <label for="e-project">Proje <span class="req">*</span></label>
+      <select id="e-project" name="project_id" required>
+        {% for p in projects %}
+        <option value="{{ p['id'] }}" {% if p['id'] == task['project_id'] %}selected{% endif %}>{{ p['name'] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="e-category">Kategori</label>
+      <input id="e-category" type="text" name="category" maxlength="50"
+             value="{{ task['category'] or '' }}" placeholder="Örn. Tasarım, Kod">
+    </div>
+
+    <div class="field">
+      <label for="e-priority">Öncelik</label>
+      <select id="e-priority" name="priority">
+        {% for pr in priorities %}
+        <option value="{{ pr }}" {% if pr == task['priority'] %}selected{% endif %}>{{ pr }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="e-due">Son tarih</label>
+      <input id="e-due" type="date" name="due_date" value="{{ task['due_date'] or '' }}">
+    </div>
+
+    <div class="field">
+      <label for="e-status">Durum</label>
+      <select id="e-status" name="status">
+        {% for st in statuses %}
+        <option value="{{ st }}" {% if st == task['status'] %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="e-assignee">Atanan kişi</label>
+      <select id="e-assignee" name="assigned_to">
+        <option value="">Atanmadı</option>
+        {% for m in members %}
+        <option value="{{ m['id'] }}" {% if m['id'] == task['assigned_to'] %}selected{% endif %}>{{ m['name'] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="form-foot">
+    <button type="submit" class="btn btn-primary">
+      {{ icon('check', 15) }}<span>Değişiklikleri kaydet</span>
+    </button>
+    <a class="btn btn-ghost" href="{{ url_for('task_detail', task_id=task['id']) }}">Vazgeç</a>
+
+    <span class="form-foot-meta">
+      Oluşturan: <strong>{{ creator_name }}</strong> · {{ format_dt(task['created_at']) }}
+      {% if task['completed_at'] %}
+      <br><span class="is-success">Tamamlayan: <strong>{{ completer_name }}</strong> · {{ format_dt(task['completed_at']) }}</span>
+      {% endif %}
+    </span>
+  </div>
+</form>
+{% endblock %}
+

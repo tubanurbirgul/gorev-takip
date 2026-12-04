@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+
+{% block title %}Hata {{ code }} · Görev Takip{% endblock %}
+
+{% block content %}
+<div class="error-page">
+  <div class="error-code">{{ code }}</div>
+  <p class="error-message">{{ message }}</p>
+  <a class="btn btn-primary" href="{{ url_for('dashboard') }}">
+    {{ icon('home', 15) }}<span>Ana sayfaya dön</span>
+  </a>
+</div>
+{% endblock %}
