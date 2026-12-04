@@ -1,0 +1,5 @@
+# Windows ve macOS/Linux arasında satır sonu farkı çıkmasın
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.db binary

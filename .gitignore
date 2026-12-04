@@ -1,0 +1,34 @@
+# Gizli anahtarlar ve yerel ayarlar (.env.example paylaşılır, .env asla)
+.env
+.env.*
+!.env.example
+
+# Veritabanı dosyaları (kullanıcı verisi içerir; uygulama çalışınca oluşur)
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Sanal ortamlar
+venv/
+.venv/
+env/
+
+# Editör / işletim sistemi
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Yükleme / paketleme çıktıları
+*.zip
+dist/
+build/

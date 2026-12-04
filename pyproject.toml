@@ -1,0 +1,27 @@
+[project]
+name = "gorev-takip"
+version = "1.0.0"
+description = "Flask + SQLite ile yazılmış, Türkçe arayüzlü ekip görev takip uygulaması"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "Flask>=3.0,<4",
+    "python-dotenv>=1.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["."]
+omit = ["tests/*", "seed_demo.py", ".venv/*"]
