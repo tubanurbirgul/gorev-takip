@@ -1,0 +1,16 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # .env dosyasından okunur (bkz. .env.example)
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY tanımlı olmalı}
+      # HTTPS arkasında çalıştırıyorsanız 1 yapın
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-0}
+    volumes:
+      - data:/data
+    restart: unless-stopped
+
+volumes:
+  data:
