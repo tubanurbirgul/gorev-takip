@@ -3,3 +3,6 @@
 *.png binary
 *.jpg binary
 *.db binary
+# Dil istatistiğinde şablon ve statik dosyaları sayma (proje Python/Flask)
+templates/** linguist-detectable=false
+static/** linguist-detectable=false
